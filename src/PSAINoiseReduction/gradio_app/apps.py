@@ -2,4 +2,5 @@ from django.apps import AppConfig
 
 
 class GradioAppConfig(AppConfig):
-    name = 'gradio_app'
+    default_auto_field = "django.db.models.BigAutoField"
+    name = "gradio_app"
