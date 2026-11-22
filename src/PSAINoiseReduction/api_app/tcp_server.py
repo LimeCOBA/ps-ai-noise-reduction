@@ -9,8 +9,8 @@ import struct
 from django.conf import settings
 from PIL import Image
 
-from core import process_frame
-from .state import save_error, save_frame
+from .processing import accept_video_frame
+from .state import save_error
 
 
 def _receive_exact(connection, length: int) -> bytes:
@@ -26,10 +26,10 @@ def _receive_exact(connection, length: int) -> bytes:
 class VideoFrameHandler(socketserver.BaseRequestHandler):
     def handle(self) -> None:
         while True:
-            prefix = self.request.recv(4)
-            if not prefix:
-                return
             try:
+                prefix = self.request.recv(4)
+                if not prefix:
+                    return
                 prefix += _receive_exact(self.request, 4 - len(prefix))
                 metadata_length = struct.unpack("!I", prefix)[0]
                 if not 1 <= metadata_length <= settings.VIDEO_MAX_METADATA_BYTES:
@@ -38,8 +38,7 @@ class VideoFrameHandler(socketserver.BaseRequestHandler):
                 payload_size = self._payload_size(metadata)
                 payload = _receive_exact(self.request, payload_size)
                 image = self._decode_frame(metadata, payload)
-                processed = process_frame(image, metadata)
-                save_frame(processed, metadata)
+                accept_video_frame(image, metadata)
             except (ConnectionError, OSError):
                 return
             except (ValueError, TypeError, KeyError, UnicodeError, json.JSONDecodeError) as exc:

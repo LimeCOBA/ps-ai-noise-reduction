@@ -1,4 +1,4 @@
-﻿"""Feed the browser a continuous WebM stream with bounded encoder buffering."""
+"""Feed the browser a continuous WebM stream with bounded encoder buffering."""
 import asyncio
 from contextlib import suppress
 
@@ -9,9 +9,9 @@ from django.http import StreamingHttpResponse
 from .state import read_frame
 
 
-async def chunks():
+async def chunks(source=False):
     while True:
-        frame, metadata, *_ = read_frame()
+        frame, metadata, *_ = read_frame(source=source)
         if frame is not None:
             break
         await asyncio.sleep(0.1)
@@ -31,7 +31,7 @@ async def chunks():
 
     async def feed():
         while True:
-            current, *_ = read_frame()
+            current = read_frame(source=source).image
             if current.size != size:
                 current = current.resize(size)
             proc.stdin.write(current.tobytes())
@@ -52,8 +52,8 @@ async def chunks():
         await proc.communicate()
 
 
-async def live_video(request):
-    response = StreamingHttpResponse(chunks(), content_type="video/webm")
+async def live_video(request, source=False):
+    response = StreamingHttpResponse(chunks(source), content_type="video/webm")
     response["Cache-Control"] = "no-store"
     response["Accept-Ranges"] = "none"
     return response
